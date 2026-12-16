@@ -72,7 +72,7 @@ export default function ChatPanel({ transcript }: ChatPanelProps) {
       >
         {turns.length === 0 && (
           <div className="flex flex-col gap-2 items-start">
-            <p className="text-slate-400 italic text-sm">
+            <p className="text-slate-600 italic text-sm">
               Ask anything about this transcript — answers stream back instantly.
             </p>
             {SUGGESTIONS.map((suggestion) => (
@@ -80,7 +80,7 @@ export default function ChatPanel({ transcript }: ChatPanelProps) {
                 key={suggestion}
                 type="button"
                 onClick={() => void ask(suggestion)}
-                className="text-xs border border-blue-200 text-blue-500 rounded-full px-3 py-1 hover:bg-blue-50 duration-200"
+                className="text-xs border border-blue-200 text-blue-700 rounded-full px-3 py-1 hover:bg-blue-50 duration-200"
               >
                 {suggestion}
               </button>
@@ -102,7 +102,7 @@ export default function ChatPanel({ transcript }: ChatPanelProps) {
           </div>
         ))}
       </div>
-      {error && <p className="text-rose-500 text-xs">{error}</p>}
+      {error && <p role="alert" className="text-rose-700 text-xs">{error}</p>}
       <form
         className="flex gap-2"
         onSubmit={(event) => {
@@ -110,17 +110,20 @@ export default function ChatPanel({ transcript }: ChatPanelProps) {
           void ask(question)
         }}
       >
+        <label htmlFor="chat-question" className="sr-only">Ask about your recording</label>
         <input
+          id="chat-question"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           placeholder="Ask about your recording…"
-          className="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-300 duration-200 bg-white"
+          className="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-300 duration-200 bg-white placeholder:text-slate-500"
           disabled={streaming}
         />
         <button
           type="submit"
+          aria-label="Send question"
           disabled={streaming || !question.trim()}
-          className="specialBtn px-4 py-2 rounded-lg text-blue-400 text-sm disabled:opacity-50"
+          className="specialBtn px-4 py-2 rounded-lg text-blue-700 text-sm disabled:opacity-50"
         >
           <i className="fa-solid fa-paper-plane"></i>
         </button>

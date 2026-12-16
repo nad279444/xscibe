@@ -332,7 +332,7 @@ export default function App() {
             <h1 className="font-semibold text-4xl">
               <span className="text-rose-400 bold">Something broke</span>
             </h1>
-            <p className="text-slate-500 max-w-prose">{state.error}</p>
+            <p role="alert" className="text-slate-500 max-w-prose">{state.error}</p>
             <button
               type="button"
               onClick={handleReset}

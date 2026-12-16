@@ -67,7 +67,7 @@ export default function FileDisplay({
           type="button"
           onClick={() => onSubmit(audioRef.current?.duration)}
           disabled={Boolean(problem)}
-          className="specialBtn px-3 p-2 rounded-lg text-blue-400 flex items-center gap-2 font-medium disabled:cursor-not-allowed disabled:opacity-40"
+          className="specialBtn px-3 p-2 rounded-lg text-blue-700 flex items-center gap-2 font-medium disabled:cursor-not-allowed disabled:opacity-40"
         >
           <p>Transcribe</p>
           <i className="fa-solid fa-pen-nib"></i>

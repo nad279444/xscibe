@@ -86,7 +86,7 @@ test('file transcription, export, and transcript chat (mocked)', async ({ page, 
   await page.getByRole('button', { name: 'Copy' }).click()
   await expect(page.getByRole('button', { name: 'Copied ✓' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Ask' }).click()
+  await page.getByRole('tab', { name: 'Ask' }).click()
   await page.getByPlaceholder('Ask about your recording…').fill('What does it say?')
   await page.locator('form').getByRole('button').click()
 

@@ -158,8 +158,8 @@ export default function HomePage({
               </span>
             </button>
           </div>
-          {fileError && <p className="text-sm text-rose-600">{fileError}</p>}
-          {recordingError && <p className="text-sm text-rose-600">{recordingError}</p>}
+          {fileError && <p role="alert" className="text-sm text-rose-600">{fileError}</p>}
+          {recordingError && <p role="alert" className="text-sm text-rose-600">{recordingError}</p>}
 
           <button
             type="button"

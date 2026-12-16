@@ -1,9 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Transcript } from '../app/types'
 import ChatPanel from './ChatPanel'
 import { EXPORT_FORMATS, formatTimestamp, renderExport } from '../lib/export/captions'
 
 type Tab = 'transcript' | 'ask' | 'voice'
+
+const TABS = [
+  ['transcript', 'Transcript'],
+  ['ask', 'Ask'],
+  ['voice', 'Voice'],
+] as const
 
 interface InformationProps {
   transcript: Transcript
@@ -16,7 +22,9 @@ export default function Information({ transcript, audioUrl, onVoiceStart }: Info
   const [hideFlagged, setHideFlagged] = useState(false)
   const [activeKey, setActiveKey] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [seekAnnouncement, setSeekAnnouncement] = useState('')
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   const flaggedCount = useMemo(
     () => transcript.segments.filter((segment) => segment.flagged).length,
@@ -58,10 +66,37 @@ export default function Information({ transcript, audioUrl, onVoiceStart }: Info
   }, [transcript])
 
   function seekTo(time: number) {
+    setSeekAnnouncement(`Seeking to ${formatTimestamp(time)}`)
     const audio = audioRef.current
     if (!audio) return
     audio.currentTime = Math.max(0, time - 0.05)
     void audio.play().catch(() => {})
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const count = TABS.length
+    let next: number
+    switch (event.key) {
+      case 'ArrowRight':
+        next = (index + 1) % count
+        break
+      case 'ArrowLeft':
+        next = (index - 1 + count) % count
+        break
+      case 'Home':
+        next = 0
+        break
+      case 'End':
+        next = count - 1
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+    const selected = TABS[next]
+    if (!selected) return
+    setTab(selected[0])
+    tabRefs.current[next]?.focus()
   }
 
   function download(format: (typeof EXPORT_FORMATS)[number]['format']) {
@@ -102,24 +137,28 @@ export default function Information({ transcript, audioUrl, onVoiceStart }: Info
           Playback is unavailable because no audio was captured for this transcript.
         </p>
       )}
+      <p role="status" aria-live="polite" className="sr-only">{seekAnnouncement}</p>
 
-      <div className="flex gap-1 border-b border-slate-200">
-        {(
-          [
-            ['transcript', 'Transcript'],
-            ['ask', 'Ask'],
-            ['voice', 'Voice'],
-          ] as const
-        ).map(([key, label]) => (
+      <div role="tablist" aria-label="Transcript views" className="flex gap-1 border-b border-slate-200">
+        {TABS.map(([key, label], index) => (
           <button
             key={key}
+            ref={(element) => {
+              tabRefs.current[index] = element
+            }}
+            id={`tab-${key}`}
             type="button"
+            role="tab"
+            aria-selected={tab === key}
+            aria-controls={`panel-${key}`}
+            tabIndex={tab === key ? 0 : -1}
             onClick={() => setTab(key)}
+            onKeyDown={(event) => handleTabKeyDown(event, index)}
             className={
               'px-4 py-2 text-sm font-medium duration-200 rounded-t-lg ' +
               (tab === key
-                ? 'text-blue-500 border-b-2 border-blue-400'
-                : 'text-slate-400 hover:text-slate-600')
+                ? 'text-blue-700 border-b-2 border-blue-500'
+                : 'text-slate-600 hover:text-slate-800')
             }
           >
             {label}
@@ -128,7 +167,13 @@ export default function Information({ transcript, audioUrl, onVoiceStart }: Info
       </div>
 
       {tab === 'transcript' && (
-        <div className="flex flex-col gap-3 min-h-0">
+        <div
+          id="panel-transcript"
+          role="tabpanel"
+          aria-labelledby="tab-transcript"
+          tabIndex={0}
+          className="flex flex-col gap-3 min-h-0"
+        >
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {EXPORT_FORMATS.map((entry) => (
               <button
@@ -161,9 +206,9 @@ export default function Information({ transcript, audioUrl, onVoiceStart }: Info
 
           <div className="rounded-2xl border border-sky-200 bg-white/85 p-5 space-y-5 overflow-y-auto max-h-[60vh] text-slate-900 shadow-sm">
             {visibleSegments.length === 0 && (
-              <p className="text-slate-400 italic text-sm">
-                Every segment was flagged — uncheck the box above to review them.
-              </p>
+                <p className="text-slate-600 italic text-sm">
+                  Every segment was flagged — uncheck the box above to review them.
+                </p>
             )}
             {visibleSegments.map((segment) => (
               <div
@@ -174,18 +219,21 @@ export default function Information({ transcript, audioUrl, onVoiceStart }: Info
                   <button
                     type="button"
                     onClick={() => seekTo(segment.start)}
-                    className="text-xs text-slate-500 font-mono hover:text-blue-600 duration-200"
+                    aria-label={`Seek to segment at ${formatTimestamp(segment.start)}`}
+                    className="text-xs text-slate-500 font-mono hover:text-blue-700 duration-200"
                     title="Seek to segment"
                   >
                     [{formatTimestamp(segment.start)}]
                   </button>
                   <p className="leading-relaxed break-words">
                     {segment.words.map((word, wordIndex) => (
-                      <span
+                      <button
                         key={wordIndex}
+                        type="button"
                         onClick={() => seekTo(word.start)}
+                        aria-label={`Seek to word ${word.text} at ${formatTimestamp(word.start)}`}
                         className={
-                          'cursor-pointer duration-100 rounded px-0.5 ' +
+                          'inline cursor-pointer duration-100 rounded px-0.5 ' +
                           (activeKey === `${segment.id}-${wordIndex}`
                             ? 'bg-blue-100 text-blue-700'
                             : 'hover:bg-blue-50') +
@@ -198,7 +246,7 @@ export default function Information({ transcript, audioUrl, onVoiceStart }: Info
                         }
                       >
                         {word.text}
-                      </span>
+                      </button>
                     ))}
                   </p>
                 </div>
@@ -214,10 +262,20 @@ export default function Information({ transcript, audioUrl, onVoiceStart }: Info
         </div>
       )}
 
-      {tab === 'ask' && <ChatPanel transcript={transcript} />}
+      {tab === 'ask' && (
+        <div id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" tabIndex={0}>
+          <ChatPanel transcript={transcript} />
+        </div>
+      )}
 
       {tab === 'voice' && (
-        <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 text-center">
+        <div
+          id="panel-voice"
+          role="tabpanel"
+          aria-labelledby="tab-voice"
+          tabIndex={0}
+          className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 text-center"
+        >
           <p className="text-slate-600 text-sm">
             Talk out loud about this recording. XScribe answers with natural speech using your transcript as context.
           </p>
