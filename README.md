@@ -51,6 +51,7 @@ npm install
 npm run dev        # http://localhost:3000
 npm run typecheck  # tsc --noEmit
 npm test           # vitest (machine, guard, exports)
+npm run test:e2e   # playwright (mocked, offline transcription + chat flow)
 npm run lint       # eslint
 npm run build      # typecheck + production build
 ```
